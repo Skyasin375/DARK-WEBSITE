@@ -72,10 +72,14 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     return;
   }
 
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.username, username));
+  // Accept either username or email in the username field
+  const { or } = await import("drizzle-orm");
+  const [user] = await db.select().from(usersTable).where(
+    or(eq(usersTable.username, username), eq(usersTable.email, username))
+  );
 
   if (!user) {
-    res.status(401).json({ error: "Invalid username or password" });
+    res.status(401).json({ error: "Invalid credentials" });
     return;
   }
 

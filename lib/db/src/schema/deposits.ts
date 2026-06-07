@@ -9,6 +9,7 @@ export const depositsTable = pgTable("deposits", {
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
   method: text("method").notNull(),
   referenceId: text("reference_id"),
+  screenshotUrl: text("screenshot_url"),
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

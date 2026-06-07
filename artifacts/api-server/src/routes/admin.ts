@@ -130,6 +130,7 @@ router.get("/admin/deposits", requireAdmin, async (_req, res): Promise<void> => 
       amount: parseFloat(d.amount),
       method: d.method,
       referenceId: d.referenceId,
+      screenshotUrl: d.screenshotUrl || null,
       status: d.status,
       createdAt: d.createdAt.toISOString(),
     };

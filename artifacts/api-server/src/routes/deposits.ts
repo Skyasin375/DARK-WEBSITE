@@ -20,26 +20,27 @@ router.get("/deposits", requireAuth, async (req: AuthRequest, res): Promise<void
 });
 
 router.post("/deposits/create", requireAuth, async (req: AuthRequest, res): Promise<void> => {
-  const { amount, method, referenceId } = req.body;
+  const { amount, referenceId, screenshotUrl } = req.body;
 
-  if (!amount || !method) {
-    res.status(400).json({ error: "Amount and method are required" });
+  if (!amount) {
+    res.status(400).json({ error: "Amount is required" });
     return;
   }
   if (parseFloat(amount) < 10) {
     res.status(400).json({ error: "Minimum deposit amount is ₹10" });
     return;
   }
-  if (!["upi", "binance"].includes(method)) {
-    res.status(400).json({ error: "Method must be upi or binance" });
+  if (!referenceId || !referenceId.toString().trim()) {
+    res.status(400).json({ error: "Transaction / UTR ID is required" });
     return;
   }
 
   const [deposit] = await db.insert(depositsTable).values({
     userId: req.user!.id,
     amount: parseFloat(amount).toFixed(2),
-    method,
-    referenceId: referenceId || null,
+    method: "upi",
+    referenceId: referenceId.toString().trim(),
+    screenshotUrl: screenshotUrl?.toString().trim() || null,
     status: "pending",
   }).returning();
 
@@ -50,6 +51,7 @@ router.post("/deposits/create", requireAuth, async (req: AuthRequest, res): Prom
     amount: parseFloat(deposit.amount),
     method: deposit.method,
     referenceId: deposit.referenceId,
+    screenshotUrl: deposit.screenshotUrl,
     status: deposit.status,
     createdAt: deposit.createdAt.toISOString(),
   });

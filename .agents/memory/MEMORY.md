@@ -1,0 +1,1 @@
+- [Vite workflow port detection fix](vite-workflow-fix.md) — run node directly (not via pnpm) in artifact.toml; use supported port; CI=true env; IPv6 not supported.

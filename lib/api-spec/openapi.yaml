@@ -1,22 +1,26 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FF Panels API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: panels
+  - name: orders
+  - name: deposits
+  - name: users
+  - name: admin
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +28,974 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # PANELS
+  /panels:
+    get:
+      operationId: getPanels
+      tags: [panels]
+      summary: List all active panels
+      responses:
+        "200":
+          description: List of panels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Panel"
+
+  /panels/{id}:
+    get:
+      operationId: getPanel
+      tags: [panels]
+      summary: Get panel by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Panel details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Panel"
+        "404":
+          description: Panel not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ORDERS
+  /orders:
+    get:
+      operationId: getMyOrders
+      tags: [orders]
+      summary: Get current user orders
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /orders/buy:
+    post:
+      operationId: buyKey
+      tags: [orders]
+      summary: Buy a key for a panel plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuyKeyInput"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders/stats:
+    get:
+      operationId: getOrderStats
+      tags: [orders]
+      summary: Get order stats for current user
+      responses:
+        "200":
+          description: Order stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStats"
+
+  # DEPOSITS
+  /deposits:
+    get:
+      operationId: getMyDeposits
+      tags: [deposits]
+      summary: Get current user deposits / transactions
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  /deposits/create:
+    post:
+      operationId: createDeposit
+      tags: [deposits]
+      summary: Submit a deposit request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositInput"
+      responses:
+        "201":
+          description: Deposit created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # LEADERBOARD
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [users]
+      summary: Get top resellers by total keys purchased
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  # DASHBOARD SUMMARY
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [users]
+      summary: Get user dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  # ADMIN ROUTES
+  /admin/panels:
+    get:
+      operationId: adminGetPanels
+      tags: [admin]
+      summary: Admin - list all panels
+      responses:
+        "200":
+          description: All panels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Panel"
+    post:
+      operationId: adminCreatePanel
+      tags: [admin]
+      summary: Admin - create panel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PanelInput"
+      responses:
+        "201":
+          description: Panel created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Panel"
+
+  /admin/panels/{id}:
+    patch:
+      operationId: adminUpdatePanel
+      tags: [admin]
+      summary: Admin - update panel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PanelUpdate"
+      responses:
+        "200":
+          description: Panel updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Panel"
+    delete:
+      operationId: adminDeletePanel
+      tags: [admin]
+      summary: Admin - delete panel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /admin/panels/{id}/plans:
+    post:
+      operationId: adminCreatePlan
+      tags: [admin]
+      summary: Admin - add plan to panel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanInput"
+      responses:
+        "201":
+          description: Plan created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+
+  /admin/plans/{id}:
+    delete:
+      operationId: adminDeletePlan
+      tags: [admin]
+      summary: Admin - delete plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /admin/panels/{id}/keys:
+    post:
+      operationId: adminAddKeys
+      tags: [admin]
+      summary: Admin - add keys to panel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddKeysInput"
+      responses:
+        "201":
+          description: Keys added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+    get:
+      operationId: adminGetKeys
+      tags: [admin]
+      summary: Admin - list keys for panel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Keys list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Key"
+
+  /admin/deposits:
+    get:
+      operationId: adminGetDeposits
+      tags: [admin]
+      summary: Admin - list all deposits
+      responses:
+        "200":
+          description: All deposits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deposit"
+
+  /admin/deposits/{id}/approve:
+    post:
+      operationId: adminApproveDeposit
+      tags: [admin]
+      summary: Admin - approve deposit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/deposits/{id}/reject:
+    post:
+      operationId: adminRejectDeposit
+      tags: [admin]
+      summary: Admin - reject deposit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: Admin - list all users
+      responses:
+        "200":
+          description: All users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserAdmin"
+
+  /admin/users/{id}:
+    patch:
+      operationId: adminUpdateUser
+      tags: [admin]
+      summary: Admin - update user role/ban
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserAdminUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserAdmin"
+
+  /admin/users/{id}/balance:
+    post:
+      operationId: adminAdjustBalance
+      tags: [admin]
+      summary: Admin - adjust user balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BalanceAdjustInput"
+      responses:
+        "200":
+          description: Balance adjusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/orders:
+    get:
+      operationId: adminGetOrders
+      tags: [admin]
+      summary: Admin - list all orders
+      responses:
+        "200":
+          description: All orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /admin/dashboard:
+    get:
+      operationId: adminGetDashboard
+      tags: [admin]
+      summary: Admin - dashboard stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboard"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        referralCode:
+          type: ["string", "null"]
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    ChangePasswordInput:
+      type: object
+      required: [newPassword, confirmPassword]
+      properties:
+        newPassword:
+          type: string
+          minLength: 6
+        confirmPassword:
+          type: string
+
+    User:
+      type: object
+      required: [id, username, email, role, balance, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        balance:
+          type: number
+        referralCode:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UserAdmin:
+      type: object
+      required: [id, username, email, role, balance, isBanned, totalOrders, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        balance:
+          type: number
+        isBanned:
+          type: boolean
+        totalOrders:
+          type: integer
+        createdAt:
+          type: string
+
+    UserAdminUpdate:
+      type: object
+      properties:
+        role:
+          type: ["string", "null"]
+        isBanned:
+          type: ["boolean", "null"]
+
+    BalanceAdjustInput:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount:
+          type: number
+        reason:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+
+    Plan:
+      type: object
+      required: [id, panelId, durationDays, price]
+      properties:
+        id:
+          type: integer
+        panelId:
+          type: integer
+        durationDays:
+          type: integer
+        price:
+          type: number
+
+    Panel:
+      type: object
+      required: [id, name, description, features, tags, notice, isActive, plans, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        notice:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/Plan"
+        createdAt:
+          type: string
+
+    PanelInput:
+      type: object
+      required: [name, description, features, tags]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        notice:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    PanelUpdate:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        features:
+          type: ["array", "null"]
+          items:
+            type: string
+        tags:
+          type: ["array", "null"]
+          items:
+            type: string
+        notice:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        isActive:
+          type: ["boolean", "null"]
+
+    PlanInput:
+      type: object
+      required: [durationDays, price]
+      properties:
+        durationDays:
+          type: integer
+        price:
+          type: number
+
+    Key:
+      type: object
+      required: [id, panelId, keyValue, durationDays, isUsed, createdAt]
+      properties:
+        id:
+          type: integer
+        panelId:
+          type: integer
+        keyValue:
+          type: string
+        durationDays:
+          type: integer
+        isUsed:
+          type: boolean
+        usedByUserId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    AddKeysInput:
+      type: object
+      required: [keys, durationDays]
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+        durationDays:
+          type: integer
+
+    Order:
+      type: object
+      required: [id, userId, panelId, panelName, keyValue, durationDays, amount, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        panelId:
+          type: integer
+        panelName:
+          type: string
+        keyValue:
+          type: string
+        durationDays:
+          type: integer
+        amount:
+          type: number
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    BuyKeyInput:
+      type: object
+      required: [planId]
+      properties:
+        planId:
+          type: integer
+
+    OrderStats:
+      type: object
+      required: [todayOrders, totalOrders, pendingOrders, deliveredOrders]
+      properties:
+        todayOrders:
+          type: integer
+        totalOrders:
+          type: integer
+        pendingOrders:
+          type: integer
+        deliveredOrders:
+          type: integer
+
+    Transaction:
+      type: object
+      required: [id, userId, type, amount, description, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+        amount:
+          type: number
+        description:
+          type: string
+        status:
+          type: string
+        referenceId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Deposit:
+      type: object
+      required: [id, userId, amount, method, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        username:
+          type: ["string", "null"]
+        amount:
+          type: number
+        method:
+          type: string
+        referenceId:
+          type: ["string", "null"]
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    DepositInput:
+      type: object
+      required: [amount, method]
+      properties:
+        amount:
+          type: number
+        method:
+          type: string
+        referenceId:
+          type: ["string", "null"]
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, username, role, totalOrders]
+      properties:
+        rank:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+        totalOrders:
+          type: integer
+
+    DashboardSummary:
+      type: object
+      required: [balance, todayOrders, totalOrders, todayEarnings]
+      properties:
+        balance:
+          type: number
+        todayOrders:
+          type: integer
+        totalOrders:
+          type: integer
+        todayEarnings:
+          type: number
+
+    AdminDashboard:
+      type: object
+      required: [totalUsers, totalOrders, totalRevenue, pendingDeposits, todayOrders, todayRevenue, totalPanels, totalKeys, usedKeys]
+      properties:
+        totalUsers:
+          type: integer
+        totalOrders:
+          type: integer
+        totalRevenue:
+          type: number
+        pendingDeposits:
+          type: integer
+        todayOrders:
+          type: integer
+        todayRevenue:
+          type: number
+        totalPanels:
+          type: integer
+        totalKeys:
+          type: integer
+        usedKeys:
+          type: integer

@@ -21,9 +21,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
-      {/* Ambient glows */}
-      <div className="fixed top-0 left-1/3 w-[500px] h-[400px] bg-primary/5 rounded-full blur-[120px] pointer-events-none -z-10" />
-      <div className="fixed bottom-0 right-1/4 w-[400px] h-[350px] bg-secondary/5 rounded-full blur-[120px] pointer-events-none -z-10" />
+      {/* Animated floating orb background */}
+      <div className="bg-orb bg-orb-1" />
+      <div className="bg-orb bg-orb-2" />
+      <div className="bg-orb bg-orb-3" />
+      <div className="bg-mesh" />
 
       {/* Top navbar */}
       <header className="h-14 flex items-center justify-between px-4 border-b border-white/[0.06] bg-background/80 backdrop-blur-xl sticky top-0 z-40">

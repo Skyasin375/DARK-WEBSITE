@@ -1,4 +1,4 @@
-import React, { useEffect, useState, createContext, useContext } from "react";
+import React, { useEffect, createContext, useContext } from "react";
 import { useGetMe, setAuthTokenGetter } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 
@@ -19,9 +19,7 @@ const AuthContext = createContext<AuthContextType>({
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [_, setLocation] = useLocation();
   const { data: user, isLoading } = useGetMe();
-
   const isAuthenticated = !!user;
 
   const logout = () => {
@@ -36,26 +34,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode, adminOnly?: boolean }) {
+export function ProtectedRoute({
+  children,
+  adminOnly = false,
+}: {
+  children: React.ReactNode;
+  adminOnly?: boolean;
+}) {
   const { isAuthenticated, isLoading } = useAuth();
   const [_, setLocation] = useLocation();
   const { data: user } = useGetMe();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (isLoading) return;
+    if (!isAuthenticated) {
       setLocation("/login");
-    } else if (!isLoading && isAuthenticated && adminOnly && user?.role !== "admin") {
+      return;
+    }
+    if (adminOnly && user?.role !== "admin") {
       setLocation("/dashboard");
+      return;
+    }
+    // Redirect admin away from user pages to admin panel
+    if (!adminOnly && user?.role === "admin") {
+      setLocation("/admin/dashboard");
+      return;
     }
   }, [isLoading, isAuthenticated, setLocation, adminOnly, user]);
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
   }
 
-  if (!isAuthenticated || (adminOnly && user?.role !== "admin")) {
-    return null;
-  }
+  if (!isAuthenticated) return null;
+  if (adminOnly && user?.role !== "admin") return null;
+  if (!adminOnly && user?.role === "admin") return null;
 
   return <>{children}</>;
 }

@@ -260,6 +260,46 @@ router.get("/admin/orders", requireAdmin, async (_req, res): Promise<void> => {
   })));
 });
 
+// --- ADMIN MANUAL KEY ASSIGN ---
+router.post("/admin/orders/manual", requireAdmin, async (req, res): Promise<void> => {
+  const { userId, panelId, keyValue, durationDays } = req.body;
+  if (!userId || !panelId || !keyValue) {
+    res.status(400).json({ error: "userId, panelId, and keyValue are required" });
+    return;
+  }
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) { res.status(404).json({ error: "User not found" }); return; }
+
+  const [panel] = await db.select().from(panelsTable).where(eq(panelsTable.id, panelId));
+  if (!panel) { res.status(404).json({ error: "Panel not found" }); return; }
+
+  const [order] = await db.insert(ordersTable).values({
+    userId,
+    panelId,
+    panelName: panel.name,
+    keyValue: keyValue.trim(),
+    durationDays: durationDays || 30,
+    amount: "0.00",
+    status: "completed",
+  }).returning();
+
+  await db.update(panelKeysTable)
+    .set({ isUsed: true })
+    .where(and(eq(panelKeysTable.panelId, panelId), eq(panelKeysTable.keyValue, keyValue.trim())));
+
+  res.json({
+    id: order.id,
+    userId: order.userId,
+    panelId: order.panelId,
+    panelName: order.panelName,
+    keyValue: order.keyValue,
+    durationDays: order.durationDays,
+    amount: parseFloat(order.amount),
+    status: order.status,
+    createdAt: order.createdAt.toISOString(),
+  });
+});
+
 // --- ADMIN DASHBOARD ---
 router.get("/admin/dashboard", requireAdmin, async (_req, res): Promise<void> => {
   const today = new Date();

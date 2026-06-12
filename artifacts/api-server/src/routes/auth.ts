@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { hashPassword, comparePassword, signToken, generateReferralCode } from "../lib/auth";
 import { requireAuth, AuthRequest } from "../middlewares/auth";
@@ -73,7 +73,6 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   }
 
   // Accept either username or email in the username field
-  const { or } = await import("drizzle-orm");
   const [user] = await db.select().from(usersTable).where(
     or(eq(usersTable.username, username), eq(usersTable.email, username))
   );

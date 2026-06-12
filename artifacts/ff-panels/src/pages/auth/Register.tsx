@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Gamepad2, User, Lock, Mail, Tag } from 'lucide-react';
+import { Gamepad2, User, Lock, Mail, Tag, ChevronRight } from 'lucide-react';
 import { useRegister } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';

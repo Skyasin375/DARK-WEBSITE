@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useGetPanels, useBuyKey } from '@workspace/api-client-react';
-import { Search, Tag, Zap, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Zap, ChevronRight, CheckCircle2, AlertCircle, ShoppingBag, Clock, Shield } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose } from '@/components/ui/drawer';
 import type { Panel, Plan } from '@workspace/api-client-react';
+
+const durationLabel = (days: number) => {
+  if (days === 1) return '1 Day';
+  if (days === 7) return '1 Week';
+  if (days === 30) return '1 Month';
+  if (days === 90) return '3 Months';
+  return `${days} Days`;
+};
 
 export default function Store() {
   const { data: panels, isLoading } = useGetPanels();
@@ -23,126 +31,142 @@ export default function Store() {
     buyKey.mutate({ data: { planId: plan.id! } }, {
       onSuccess: () => {
         setIsDrawerOpen(false);
-        toast({
-          title: "Key Generated Successfully",
-          description: "Your key has been generated and balance deducted.",
-        });
+        toast({ title: '🎉 Key Generated!', description: 'Check My Keys to view your activation key.' });
       },
       onError: (err: any) => {
         toast({
-          title: "Purchase Failed",
-          description: err?.data?.error || "Insufficient balance or unknown error.",
-          variant: "destructive"
+          title: 'Purchase Failed',
+          description: err?.data?.error || 'Insufficient balance or out of stock.',
+          variant: 'destructive',
         });
-      }
+      },
     });
   };
 
   return (
     <AppLayout>
-      <div className="space-y-6 pb-20">
-        
-        {/* Coupon Code Section */}
-        <div className="flex items-center gap-2">
-          <input 
-            type="text" 
-            placeholder="Enter Coupon Code" 
-            className="flex-1 bg-black/40 border border-primary/30 rounded-lg px-4 py-3 text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
-          />
-          <button className="bg-primary/20 text-primary border border-primary/50 font-bold px-6 py-3 rounded-lg hover:bg-primary/30 transition-colors">
-            APPLY
-          </button>
+      <div className="space-y-5 pb-24 max-w-lg mx-auto">
+
+        {/* Header */}
+        <div className="flex items-center gap-2 mb-1">
+          <ShoppingBag className="w-5 h-5 text-primary" />
+          <h1 className="text-lg font-black text-white uppercase tracking-wide">Store</h1>
+          {panels && <span className="ml-auto text-xs font-bold text-muted-foreground">{panels.length} panels</span>}
         </div>
 
         {/* Panel List */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Zap className="w-5 h-5 text-primary" /> Active Panels
-          </h2>
+        {isLoading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-52 bg-card/30 border border-white/[0.06] rounded-2xl animate-pulse" />
+            ))}
+          </div>
+        ) : panels?.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <ShoppingBag className="w-12 h-12 mx-auto mb-4 opacity-20" />
+            <p className="font-bold">No panels available yet</p>
+          </div>
+        ) : (
+          panels?.map((panel, i) => (
+            <motion.div
+              key={panel.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.07, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-card/40 border border-white/[0.08] rounded-2xl overflow-hidden hover:border-primary/25 hover:shadow-[0_0_30px_rgba(0,240,255,0.06)] transition-all"
+            >
+              {/* Notice */}
+              {panel.notice && (
+                <div className="bg-secondary/10 border-b border-secondary/20 px-4 py-2.5 flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 text-secondary shrink-0" />
+                  <p className="text-xs font-semibold text-secondary">{panel.notice}</p>
+                </div>
+              )}
 
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2].map(i => (
-                <div key={i} className="h-48 glass-card rounded-2xl animate-pulse bg-white/5"></div>
-              ))}
-            </div>
-          ) : (
-            panels?.map((panel) => (
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                key={panel.id} 
-                className="glass-card rounded-2xl overflow-hidden relative group"
-              >
-                {/* Notice Banner */}
-                {panel.notice && (
-                  <div className="bg-secondary/20 border-b border-secondary/30 px-4 py-2 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-secondary shrink-0" />
-                    <p className="text-xs font-medium text-secondary">{panel.notice}</p>
+              <div className="p-5">
+                {/* Title row */}
+                <div className="flex justify-between items-start mb-3">
+                  <div>
+                    <h3 className="text-lg font-black text-white">{panel.name}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{panel.description}</p>
                   </div>
-                )}
-                
-                <div className="p-5">
-                  <div className="flex justify-between items-start mb-3">
-                    <h3 className="text-xl font-black text-white">{panel.name}</h3>
-                    <div className="flex gap-1.5">
-                      {panel.tags?.map(tag => (
-                        <span key={tag} className="text-[10px] font-bold uppercase tracking-wider bg-white/10 px-2 py-1 rounded-md text-gray-300">
-                          {tag}
-                        </span>
-                      ))}
+                  <div className="flex gap-1.5 flex-wrap justify-end ml-3">
+                    {panel.tags?.slice(0, 2).map(tag => (
+                      <span key={tag} className="text-[9px] font-black uppercase tracking-wider bg-secondary/10 border border-secondary/20 px-2 py-0.5 rounded-md text-secondary">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Features */}
+                <div className="grid grid-cols-2 gap-1.5 mb-4">
+                  {panel.features?.slice(0, 6).map((feature, fi) => (
+                    <div key={fi} className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3 h-3 text-primary shrink-0" />
+                      <span className="text-xs text-gray-400 truncate">{feature}</span>
                     </div>
-                  </div>
-                  
-                  <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{panel.description}</p>
-                  
-                  <div className="grid grid-cols-2 gap-2 mb-5">
-                    {panel.features?.slice(0, 4).map((feature, i) => (
-                      <div key={i} className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                        <span className="text-xs font-medium text-gray-300">{feature}</span>
+                  ))}
+                </div>
+
+                {/* Pricing preview */}
+                {panel.plans && panel.plans.length > 0 && (
+                  <div className="flex gap-2 mb-4">
+                    {panel.plans.slice(0, 3).map(plan => (
+                      <div key={plan.id} className="flex-1 bg-black/30 border border-white/[0.07] rounded-xl px-2 py-2 text-center">
+                        <p className="text-[9px] font-bold text-muted-foreground uppercase mb-0.5">{durationLabel(plan.durationDays)}</p>
+                        <p className="text-sm font-black text-primary">₹{plan.price}</p>
                       </div>
                     ))}
                   </div>
-                  
-                  <div className="flex gap-3 mt-4 pt-4 border-t border-white/5">
-                    <a href="#" className="flex-1 text-center py-2.5 rounded-lg border border-white/10 text-sm font-bold text-gray-300 hover:bg-white/5 transition-colors">
-                      Update Info
-                    </a>
-                    <button 
-                      onClick={() => handlePanelClick(panel)}
-                      className="flex-1 bg-primary text-primary-foreground py-2.5 rounded-lg font-bold text-sm hover:bg-primary/90 transition-colors shadow-[0_0_10px_rgba(0,240,255,0.3)] flex items-center justify-center gap-2"
-                    >
-                      Buy Key <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            ))
-          )}
-        </div>
+                )}
+
+                {/* Action */}
+                <button
+                  onClick={() => handlePanelClick(panel)}
+                  className="w-full bg-primary text-black py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 hover:bg-primary/90 transition-all shadow-[0_0_16px_rgba(0,240,255,0.2)] hover:shadow-[0_0_24px_rgba(0,240,255,0.35)]"
+                >
+                  <Zap className="w-4 h-4" /> Buy Key <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          ))
+        )}
 
         {/* Purchase Drawer */}
         <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
-          <DrawerContent className="bg-card border-t border-primary/20">
+          <DrawerContent className="bg-card border-t border-primary/20 rounded-t-3xl">
             <div className="mx-auto w-full max-w-sm">
-              <DrawerHeader>
-                <DrawerTitle className="text-2xl font-black text-center text-primary">{selectedPanel?.name}</DrawerTitle>
-                <DrawerDescription className="text-center">Select a plan duration</DrawerDescription>
+              <DrawerHeader className="pb-2">
+                <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
+                <DrawerTitle className="text-xl font-black text-center text-white">{selectedPanel?.name}</DrawerTitle>
+                <DrawerDescription className="text-center text-sm">Choose your access duration</DrawerDescription>
               </DrawerHeader>
-              <div className="p-4 pb-0 space-y-3">
-                {selectedPanel?.plans?.map((plan) => (
-                  <div key={plan.id} className="flex items-center justify-between p-4 bg-black/40 border border-primary/20 rounded-xl hover:border-primary/50 transition-colors">
-                    <div>
-                      <h4 className="font-bold text-white text-lg">{plan.durationDays} Days</h4>
-                      <p className="text-sm text-muted-foreground">Duration</p>
+
+              <div className="px-4 pb-2 space-y-2.5">
+                {/* Security note */}
+                <div className="flex items-center gap-2 bg-primary/5 border border-primary/15 rounded-xl px-3 py-2.5 mb-4">
+                  <Shield className="w-4 h-4 text-primary shrink-0" />
+                  <p className="text-xs text-gray-400">Key is delivered instantly after purchase. Deducted from your wallet.</p>
+                </div>
+
+                {selectedPanel?.plans?.map(plan => (
+                  <div key={plan.id} className="flex items-center justify-between bg-black/40 border border-white/[0.08] hover:border-primary/30 rounded-2xl p-4 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center">
+                        <Clock className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-black text-white">{durationLabel(plan.durationDays)}</p>
+                        <p className="text-xs text-muted-foreground">{plan.durationDays} day access</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
                       <span className="font-black text-xl text-primary">₹{plan.price}</span>
-                      <button 
+                      <button
                         onClick={() => handleBuyPlan(plan)}
                         disabled={buyKey.isPending}
-                        className="bg-primary text-primary-foreground px-4 py-2 rounded-lg font-bold hover:bg-primary/90 disabled:opacity-50"
+                        className="bg-primary text-black px-4 py-2 rounded-xl font-black text-sm hover:bg-primary/90 transition-all shadow-[0_0_12px_rgba(0,240,255,0.3)] disabled:opacity-50"
                       >
                         Buy
                       </button>
@@ -150,15 +174,17 @@ export default function Store() {
                   </div>
                 ))}
               </div>
-              <DrawerFooter>
+
+              <DrawerFooter className="pt-3">
                 <DrawerClose asChild>
-                  <button className="py-3 font-bold text-muted-foreground w-full rounded-lg border border-white/10 hover:bg-white/5">Cancel</button>
+                  <button className="w-full py-3 font-bold text-sm text-muted-foreground rounded-xl border border-white/10 hover:bg-white/5 transition-colors">
+                    Cancel
+                  </button>
                 </DrawerClose>
               </DrawerFooter>
             </div>
           </DrawerContent>
         </Drawer>
-
       </div>
     </AppLayout>
   );
